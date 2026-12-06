@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;900&display=swap" rel="stylesheet">
 
-    <!-- Firebase SDK（複数人・他端末とデータ共有したい場合に使用） -->
+    <!-- Firebase SDK (v10 compat) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
@@ -258,17 +258,21 @@
             margin: 8px;
             border-radius: 50px;
             border: 4px solid var(--dark);
-            color: white;
-            background-color: var(--cyan);
             color: var(--dark);
+            background-color: var(--cyan);
             box-shadow: 5px 5px 0px var(--dark);
             cursor: pointer;
             transition: all 0.15s ease;
         }
 
-        .btn:hover {
+        .btn:hover:not(:disabled) {
             transform: translate(2px, 2px);
             box-shadow: 3px 3px 0px var(--dark);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
 
         .btn-pink { background-color: var(--magenta); color: white; }
@@ -482,12 +486,16 @@
         }
 
         .mode-notice {
-            background: #fff3cd;
+            background: #e3f2fd;
             border: 3px solid var(--dark);
             padding: 12px 18px;
             border-radius: 12px;
             margin-bottom: 25px;
             font-size: 0.9rem;
+        }
+
+        .mode-notice.warn {
+            background: #fff3cd;
         }
 
         footer {
@@ -618,7 +626,7 @@
                         <textarea id="idea-detail" class="form-control" required placeholder="どんなルールか、どんな要素を入れてほしいか自由に書いてね！"></textarea>
                     </div>
                     <div style="text-align: center;">
-                        <button type="submit" class="btn btn-pink">🚀 企画案を送信する！</button>
+                        <button type="submit" class="btn btn-pink" id="idea-submit-btn">🚀 企画案を送信する！</button>
                     </div>
                 </form>
             </div>
@@ -636,15 +644,13 @@
                 <h3>管理者認証</h3>
                 <p style="margin: 10px 0 20px;">管理画面を操作するにはパスワードを入力してください。</p>
                 <div class="form-group">
-                    <input type="password" id="admin-pass-input" class="form-control" placeholder="パスワードを入力" style="max-width: 300px; margin: 0 auto;">
+                    <input type="password" id="admin-pass-input" class="form-control" placeholder="パスワードを入力" style="max-width: 300px; margin: 0 auto;" onkeydown="if(event.key==='Enter') checkAdminPass()">
                 </div>
                 <button class="btn btn-pink" onclick="checkAdminPass()">ログイン</button>
             </div>
 
             <div id="admin-dashboard" style="display: none;">
-                <div class="mode-notice" id="storage-mode-notice">
-                    <!-- 保存モードの案内がここに表示されます -->
-                </div>
+                <div class="mode-notice" id="storage-mode-notice"></div>
 
                 <!-- 1. 新規制作物の作成・編集フォーム -->
                 <div class="admin-panel-section">
@@ -659,6 +665,7 @@
                             <label>サムネイル画像（画像ファイルを選択 または 画像URL）</label>
                             <input type="file" id="work-thumb-file" accept="image/*" class="form-control" onchange="handleImageUpload(event)" style="margin-bottom: 8px;">
                             <input type="text" id="work-thumb-url" class="form-control" placeholder="または画像のURL（例: thumb1.png や https://...）">
+                            <small style="color:#666;">※ファイル選択時はFirestoreのドキュメントサイズ上限（1MB）を超えないよう自動縮小されます。</small>
                             <img id="work-thumb-preview" src="" alt="プレビュー" style="display:none; max-height: 120px; margin-top: 10px; border-radius: 8px; border: 2px solid #333;">
                         </div>
                         <div class="form-group">
@@ -684,17 +691,13 @@
                 <!-- 2. 登録済み制作物の管理（公開・非公開・編集・削除） -->
                 <div class="admin-panel-section">
                     <h3 style="margin-bottom: 15px;">📦 登録済みの制作物管理</h3>
-                    <div id="admin-works-list">
-                        <!-- JSで生成 -->
-                    </div>
+                    <div id="admin-works-list"></div>
                 </div>
 
                 <!-- 3. 届いた企画案一覧 -->
                 <div class="admin-panel-section">
                     <h3 style="margin-bottom: 15px;">💡 視聴者から届いた企画案一覧</h3>
-                    <div id="admin-ideas-list">
-                        <!-- JSで生成 -->
-                    </div>
+                    <div id="admin-ideas-list"></div>
                 </div>
             </div>
         </main>
@@ -726,18 +729,16 @@
         // =========================================================================
         // 【設定エリア】管理者パスワード ＆ Firebase設定
         // =========================================================================
-        // 1. 管理者画面のログインパスワード（お好きな文字列に変更してください）
         const ADMIN_PASSWORD = "inky";
 
-        // 2. Firebase設定（空のままでも動きますが、他人のスマホ・PCから送られた企画案を
-        //    受信したり、あなたが追加した制作物をみんなに見せるにはFirebaseの設定を貼り付けます）
+        // Firebase コンソール「プロジェクトの設定」＞「全般」＞「マイアプリ」からコピーして貼り付けてください
         const firebaseConfig = {
-            apiKey: "",
-            authDomain: "",
-            projectId: "",
-            storageBucket: "",
-            messagingSenderId: "",
-            appId: ""
+            apiKey: "AIzaSyBxwH5xT8BmpyD0KHSfPH0pl5eVuBd4RwI",
+            authDomain: "inky-site.firebaseapp.com",
+            projectId: "inky-site",
+            storageBucket: "inky-site.firebasestorage.app",
+            messagingSenderId: "729429955182",
+            appId: "1:729429955182:web:4971a3da787781d39a4c7f"
         };
         // =========================================================================
 
@@ -746,28 +747,29 @@
 
         if (firebaseConfig.apiKey && firebaseConfig.projectId) {
             try {
-                firebase.initializeApp(firebaseConfig);
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
                 db = firebase.firestore();
                 useFirebase = true;
             } catch (e) {
                 console.error("Firebase初期化エラー:", e);
+                alert("Firebaseの初期化に失敗しました。firebaseConfig の入力内容を確認してください。");
             }
         }
 
-        // 初期サンプルデータ（初めて開いたときに空っぽにならないよう1件入れておきます）
         const defaultWorks = [
             {
                 id: "sample-1",
                 title: "【サンプル】いんき〜の再現企画ワールド",
                 thumb: "icon.png",
-                desc: "管理者画面（URLの末尾に #admin または /admin をつけてアクセス）から、新しい制作物の追加・編集・公開/非公開の切り替え・削除ができます！",
+                desc: "管理画面（URLに /admin または #admin）から、新しい制作物の追加・編集・公開/非公開の切り替え・削除ができます！",
                 dlUrl: "https://minecraft-mcworld.com/author/a47bd600b24e940b8aa587cfa50ba614183d3487/",
                 status: "public",
                 createdAt: Date.now()
             }
         ];
 
-        // URLチェック（/admin または #admin または ?admin が付いていたら管理者モードを有効化）
         function checkAdminRoute() {
             const path = window.location.pathname;
             const hash = window.location.hash;
@@ -779,10 +781,8 @@
             }
         }
 
-        // ハッシュ変更時にも検知
         window.addEventListener('hashchange', checkAdminRoute);
 
-        // タブ切り替え処理
         function switchTab(tabName) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
@@ -802,7 +802,6 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // 管理者パスワード認証
         function checkAdminPass() {
             const input = document.getElementById('admin-pass-input').value;
             if (input === ADMIN_PASSWORD) {
@@ -819,9 +818,11 @@
 
             const notice = document.getElementById('storage-mode-notice');
             if (useFirebase) {
-                notice.innerHTML = "✅ <strong>クラウド共有モード（Firebase連携中）</strong>：ここで登録した制作物は全ユーザーの画面に反映され、視聴者が送った企画案もここに届きます。";
+                notice.classList.remove('warn');
+                notice.innerHTML = "✅ <strong>Firebase Firestore 連携中</strong>：登録した制作物は全ユーザーに公開され、視聴者から送られた企画案もリアルタイムでここに届きます。";
             } else {
-                notice.innerHTML = "⚠️ <strong>ローカル保存モード（テスト動作中）</strong>：現在お使いのブラウザ内にデータが保存されます。他の人のスマホから送られた企画案を受信したり、制作物を全員に公開するにはコード内の <code>firebaseConfig</code> を設定してください。";
+                notice.classList.add('warn');
+                notice.innerHTML = "⚠️ <strong>ローカル保存モード（未設定）</strong>：<code>firebaseConfig</code> が空のため、このブラウザ内にのみ保存されます。全ユーザーと共有するにはコード内の <code>firebaseConfig</code> を設定してください。";
             }
 
             loadAdminWorks();
@@ -829,12 +830,17 @@
         }
 
         // =========================================================================
-        // データの読み書き処理（Firebase / LocalStorage 両対応）
+        // データの読み書き処理（Firebase Firestore / LocalStorage）
         // =========================================================================
         async function getWorksData() {
             if (useFirebase) {
-                const snap = await db.collection('works').orderBy('createdAt', 'desc').get();
-                return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                try {
+                    const snap = await db.collection('works').orderBy('createdAt', 'desc').get();
+                    return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                } catch (err) {
+                    console.error("制作物の読み込みエラー:", err);
+                    return [];
+                }
             } else {
                 const raw = localStorage.getItem('inky_works');
                 if (!raw) {
@@ -847,15 +853,19 @@
 
         async function getIdeasData() {
             if (useFirebase) {
-                const snap = await db.collection('ideas').orderBy('createdAt', 'desc').get();
-                return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                try {
+                    const snap = await db.collection('ideas').orderBy('createdAt', 'desc').get();
+                    return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                } catch (err) {
+                    console.error("企画案の読み込みエラー:", err);
+                    return [];
+                }
             } else {
                 const raw = localStorage.getItem('inky_ideas');
                 return raw ? JSON.parse(raw) : [];
             }
         }
 
-        // 公開中の制作物を表示（一般ユーザー画面）
         async function loadPublicWorks() {
             const container = document.getElementById('works-list-container');
             container.innerHTML = "<p style='text-align:center; grid-column:1/-1;'>読み込み中...</p>";
@@ -885,7 +895,6 @@
             });
         }
 
-        // モーダル表示
         function openWorkModal(work) {
             document.getElementById('modal-img').src = work.thumb || 'icon.png';
             document.getElementById('modal-title').textContent = work.title;
@@ -900,7 +909,6 @@
             }
         }
 
-        // 画像ファイル選択時のプレビュー＆Base64変換（軽量リサイズ付き）
         function handleImageUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -910,13 +918,18 @@
                 const img = new Image();
                 img.onload = function() {
                     const canvas = document.createElement('canvas');
-                    const maxW = 640;
+                    const maxW = 512;
                     const scale = Math.min(1, maxW / img.width);
-                    canvas.width = img.width * scale;
-                    canvas.height = img.height * scale;
+                    canvas.width = Math.max(1, Math.round(img.width * scale));
+                    canvas.height = Math.max(1, Math.round(img.height * scale));
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+
+                    if (dataUrl.length > 750000) {
+                        alert("画像サイズが大きすぎます。画像URLを指定するか、より小さい画像を選んでください。");
+                        return;
+                    }
 
                     document.getElementById('work-thumb-url').value = dataUrl;
                     const preview = document.getElementById('work-thumb-preview');
@@ -928,46 +941,55 @@
             reader.readAsDataURL(file);
         }
 
-        // 制作物の保存（新規・編集）
         async function saveWork(event) {
             event.preventDefault();
-            const editId = document.getElementById('edit-work-id').value;
-            const title = document.getElementById('work-title-input').value.trim();
-            const thumb = document.getElementById('work-thumb-url').value.trim() || 'icon.png';
-            const desc = document.getElementById('work-desc-input').value.trim();
-            const dlUrl = document.getElementById('work-dl-input').value.trim();
-            const status = document.getElementById('work-status-input').value;
+            const submitBtn = document.getElementById('work-submit-btn');
+            submitBtn.disabled = true;
 
-            const workData = {
-                title,
-                thumb,
-                desc,
-                dlUrl,
-                status,
-                createdAt: Date.now()
-            };
+            try {
+                const editId = document.getElementById('edit-work-id').value;
+                const title = document.getElementById('work-title-input').value.trim();
+                const thumb = document.getElementById('work-thumb-url').value.trim() || 'icon.png';
+                const desc = document.getElementById('work-desc-input').value.trim();
+                const dlUrl = document.getElementById('work-dl-input').value.trim();
+                const status = document.getElementById('work-status-input').value;
 
-            if (useFirebase) {
-                if (editId) {
-                    await db.collection('works').doc(editId).update(workData);
+                const workData = {
+                    title,
+                    thumb,
+                    desc,
+                    dlUrl,
+                    status,
+                    createdAt: Date.now()
+                };
+
+                if (useFirebase) {
+                    if (editId) {
+                        await db.collection('works').doc(editId).update(workData);
+                    } else {
+                        await db.collection('works').add(workData);
+                    }
                 } else {
-                    await db.collection('works').add(workData);
+                    const list = await getWorksData();
+                    if (editId) {
+                        const idx = list.findIndex(w => w.id === editId);
+                        if (idx !== -1) list[idx] = { ...list[idx], ...workData };
+                    } else {
+                        workData.id = 'work-' + Date.now();
+                        list.unshift(workData);
+                    }
+                    localStorage.setItem('inky_works', JSON.stringify(list));
                 }
-            } else {
-                const list = await getWorksData();
-                if (editId) {
-                    const idx = list.findIndex(w => w.id === editId);
-                    if (idx !== -1) list[idx] = { ...list[idx], ...workData };
-                } else {
-                    workData.id = 'work-' + Date.now();
-                    list.unshift(workData);
-                }
-                localStorage.setItem('inky_works', JSON.stringify(list));
+
+                alert(editId ? '制作物を更新しました！' : '新しい制作物を登録しました！');
+                resetWorkForm();
+                await loadAdminWorks();
+            } catch (err) {
+                console.error("保存エラー:", err);
+                alert("保存に失敗しました。Firestoreのルールや通信状態を確認してください。");
+            } finally {
+                submitBtn.disabled = false;
             }
-
-            alert(editId ? '制作物を更新しました！' : '新しい制作物を登録しました！');
-            resetWorkForm();
-            loadAdminWorks();
         }
 
         function resetWorkForm() {
@@ -979,9 +1001,9 @@
             document.getElementById('work-cancel-btn').style.display = 'none';
         }
 
-        // 管理画面：制作物一覧の描画
         async function loadAdminWorks() {
             const container = document.getElementById('admin-works-list');
+            container.innerHTML = "<p>読み込み中...</p>";
             const works = await getWorksData();
 
             if (works.length === 0) {
@@ -1014,15 +1036,20 @@
         }
 
         async function toggleWorkStatus(id, newStatus) {
-            if (useFirebase) {
-                await db.collection('works').doc(id).update({ status: newStatus });
-            } else {
-                const list = await getWorksData();
-                const item = list.find(w => w.id === id);
-                if (item) item.status = newStatus;
-                localStorage.setItem('inky_works', JSON.stringify(list));
+            try {
+                if (useFirebase) {
+                    await db.collection('works').doc(id).update({ status: newStatus });
+                } else {
+                    const list = await getWorksData();
+                    const item = list.find(w => w.id === id);
+                    if (item) item.status = newStatus;
+                    localStorage.setItem('inky_works', JSON.stringify(list));
+                }
+                await loadAdminWorks();
+            } catch (err) {
+                console.error("状態変更エラー:", err);
+                alert("状態の更新に失敗しました。");
             }
-            loadAdminWorks();
         }
 
         async function editWork(id) {
@@ -1049,14 +1076,19 @@
 
         async function deleteWork(id) {
             if (!confirm('本当にこの制作物を削除しますか？')) return;
-            if (useFirebase) {
-                await db.collection('works').doc(id).delete();
-            } else {
-                const list = await getWorksData();
-                const filtered = list.filter(w => w.id !== id);
-                localStorage.setItem('inky_works', JSON.stringify(filtered));
+            try {
+                if (useFirebase) {
+                    await db.collection('works').doc(id).delete();
+                } else {
+                    const list = await getWorksData();
+                    const filtered = list.filter(w => w.id !== id);
+                    localStorage.setItem('inky_works', JSON.stringify(filtered));
+                }
+                await loadAdminWorks();
+            } catch (err) {
+                console.error("削除エラー:", err);
+                alert("削除に失敗しました。");
             }
-            loadAdminWorks();
         }
 
         // =========================================================================
@@ -1064,35 +1096,46 @@
         // =========================================================================
         async function submitIdea(event) {
             event.preventDefault();
-            const sender = document.getElementById('idea-sender').value.trim() || '匿名ファン';
-            const youtuber = document.getElementById('idea-youtuber').value.trim() || '指定なし';
-            const title = document.getElementById('idea-title').value.trim();
-            const detail = document.getElementById('idea-detail').value.trim();
+            const submitBtn = document.getElementById('idea-submit-btn');
+            submitBtn.disabled = true;
 
-            const ideaData = {
-                sender,
-                youtuber,
-                title,
-                detail,
-                dateStr: new Date().toLocaleString('ja-JP'),
-                createdAt: Date.now()
-            };
+            try {
+                const sender = document.getElementById('idea-sender').value.trim() || '匿名ファン';
+                const youtuber = document.getElementById('idea-youtuber').value.trim() || '指定なし';
+                const title = document.getElementById('idea-title').value.trim();
+                const detail = document.getElementById('idea-detail').value.trim();
 
-            if (useFirebase) {
-                await db.collection('ideas').add(ideaData);
-            } else {
-                const ideas = await getIdeasData();
-                ideaData.id = 'idea-' + Date.now();
-                ideas.unshift(ideaData);
-                localStorage.setItem('inky_ideas', JSON.stringify(ideas));
+                const ideaData = {
+                    sender,
+                    youtuber,
+                    title,
+                    detail,
+                    dateStr: new Date().toLocaleString('ja-JP'),
+                    createdAt: Date.now()
+                };
+
+                if (useFirebase) {
+                    await db.collection('ideas').add(ideaData);
+                } else {
+                    const ideas = await getIdeasData();
+                    ideaData.id = 'idea-' + Date.now();
+                    ideas.unshift(ideaData);
+                    localStorage.setItem('inky_ideas', JSON.stringify(ideas));
+                }
+
+                alert('企画案を送信しました！ありがとうございます！');
+                document.getElementById('idea-form').reset();
+            } catch (err) {
+                console.error("企画案送信エラー:", err);
+                alert("送信に失敗しました。時間をおいて再度お試しください。");
+            } finally {
+                submitBtn.disabled = false;
             }
-
-            alert('企画案を送信しました！ありがとうございます！');
-            document.getElementById('idea-form').reset();
         }
 
         async function loadAdminIdeas() {
             const container = document.getElementById('admin-ideas-list');
+            container.innerHTML = "<p>読み込み中...</p>";
             const ideas = await getIdeasData();
 
             if (ideas.length === 0) {
@@ -1121,17 +1164,21 @@
 
         async function deleteIdea(id) {
             if (!confirm('この企画案を削除しますか？')) return;
-            if (useFirebase) {
-                await db.collection('ideas').doc(id).delete();
-            } else {
-                const ideas = await getIdeasData();
-                const filtered = ideas.filter(i => i.id !== id);
-                localStorage.setItem('inky_ideas', JSON.stringify(filtered));
+            try {
+                if (useFirebase) {
+                    await db.collection('ideas').doc(id).delete();
+                } else {
+                    const ideas = await getIdeasData();
+                    const filtered = ideas.filter(i => i.id !== id);
+                    localStorage.setItem('inky_ideas', JSON.stringify(filtered));
+                }
+                await loadAdminIdeas();
+            } catch (err) {
+                console.error("企画案削除エラー:", err);
+                alert("削除に失敗しました。");
             }
-            loadAdminIdeas();
         }
 
-        // XSS対策エスケープ関数
         function escapeHtml(str) {
             if (!str) return '';
             return String(str)
@@ -1142,7 +1189,6 @@
                 .replace(/'/g, '&#039;');
         }
 
-        // 初期実行
         checkAdminRoute();
     </script>
 </body>
