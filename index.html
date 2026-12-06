@@ -4,16 +4,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>いんき〜公式ホームページ | 有名YouTuber企画再現チャンネル</title>
-    <!-- ポップな日本語フォント（M PLUS Rounded 1c）の読み込み -->
+    <!-- ブラウザのタブアイコン（ファビコン）をいんき〜のアイコンに設定 -->
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+
+    <!-- ポップな日本語フォント（M PLUS Rounded 1c） -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;900&display=swap" rel="stylesheet">
+
+    <!-- Firebase SDK（複数人・他端末とデータ共有したい場合に使用） -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
     <style>
         :root {
             --cyan: #00b7ff;
             --magenta: #ff2a85;
             --yellow: #ffd000;
             --purple: #6a00ff;
+            --green: #00c853;
             --dark: #222222;
             --bg-light: #f8f9fa;
         }
@@ -32,23 +42,88 @@
             overflow-x: hidden;
         }
 
+        /* 上部ナビゲーションタブ */
+        nav.top-nav {
+            background-color: var(--dark);
+            padding: 12px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .nav-btn {
+            background: #333;
+            color: white;
+            border: 3px solid transparent;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn:hover {
+            background: #444;
+            transform: translateY(-2px);
+        }
+
+        .nav-btn.active {
+            background: var(--yellow);
+            color: var(--dark);
+            border-color: white;
+            box-shadow: 0 0 10px rgba(255, 208, 0, 0.5);
+        }
+
+        .nav-btn.admin-badge {
+            background: var(--magenta);
+            color: white;
+            display: none;
+        }
+
+        .nav-btn.admin-badge.visible {
+            display: inline-block;
+        }
+
+        /* タブコンテンツ切り替え */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
         /* ヘッダー・ヒーローセクション */
         header {
             background: linear-gradient(135deg, var(--cyan) 0%, var(--purple) 50%, var(--magenta) 100%);
             color: white;
             text-align: center;
-            padding: 60px 20px 80px;
+            padding: 50px 20px 75px;
             position: relative;
             clip-path: polygon(0 0, 100% 0, 100% 90%, 0 100%);
         }
 
         .icon-wrapper {
-            width: 160px;
-            height: 160px;
-            margin: 0 auto 20px;
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 18px;
             border-radius: 50%;
             background: white;
-            padding: 8px;
+            padding: 6px;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
             transition: transform 0.3s ease;
         }
@@ -65,7 +140,7 @@
         }
 
         h1 {
-            font-size: 2.8rem;
+            font-size: 2.6rem;
             font-weight: 900;
             text-shadow: 3px 3px 0px var(--dark), -1px -1px 0px var(--dark);
             margin-bottom: 10px;
@@ -73,7 +148,7 @@
         }
 
         .subtitle {
-            font-size: 1.2rem;
+            font-size: 1.15rem;
             background: var(--yellow);
             color: var(--dark);
             display: inline-block;
@@ -83,16 +158,17 @@
             box-shadow: 4px 4px 0px var(--dark);
         }
 
-        /* メインコンテンツ */
+        /* メインコンテナ */
         .container {
-            max-width: 1000px;
+            max-width: 1050px;
             margin: 0 auto;
             padding: 40px 20px;
+            min-height: 60vh;
         }
 
         .section-title {
             text-align: center;
-            font-size: 2rem;
+            font-size: 1.9rem;
             margin-bottom: 30px;
             position: relative;
             display: inline-block;
@@ -117,7 +193,7 @@
             border-radius: 20px;
             padding: 30px;
             box-shadow: 8px 8px 0px var(--cyan);
-            margin-bottom: 60px;
+            margin-bottom: 50px;
             text-align: center;
             font-size: 1.15rem;
         }
@@ -128,12 +204,12 @@
             padding: 0 4px;
         }
 
-        /* リスペクト＆再現企画カード */
+        /* リスペクトカード */
         .cards-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
             gap: 25px;
-            margin-bottom: 60px;
+            margin-bottom: 50px;
         }
 
         .card {
@@ -141,30 +217,22 @@
             border: 4px solid var(--dark);
             border-radius: 20px;
             padding: 25px;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            transition: transform 0.2s ease;
         }
 
         .card:hover {
             transform: translateY(-5px);
         }
 
-        .card-ink {
-            box-shadow: 8px 8px 0px var(--cyan);
-        }
-
-        .card-karapichi {
-            box-shadow: 8px 8px 0px var(--magenta);
-        }
-
-        .card-dozle {
-            box-shadow: 8px 8px 0px var(--yellow);
-        }
+        .card-ink { box-shadow: 8px 8px 0px var(--cyan); }
+        .card-karapichi { box-shadow: 8px 8px 0px var(--magenta); }
+        .card-dozle { box-shadow: 8px 8px 0px var(--yellow); }
 
         .card-badge {
             display: inline-block;
             padding: 4px 12px;
             border-radius: 12px;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             color: white;
             margin-bottom: 12px;
             border: 2px solid var(--dark);
@@ -175,27 +243,26 @@
         .badge-dozle { background-color: var(--purple); }
 
         .card h3 {
-            font-size: 1.4rem;
+            font-size: 1.35rem;
             margin-bottom: 10px;
         }
 
-        /* SNS・リンクボタン */
-        .links-section {
-            text-align: center;
-            margin-bottom: 40px;
-        }
-
+        /* ボタン共通 */
         .btn {
             display: inline-block;
             text-decoration: none;
-            font-size: 1.2rem;
-            padding: 15px 35px;
-            margin: 10px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 1.1rem;
+            padding: 14px 30px;
+            margin: 8px;
             border-radius: 50px;
             border: 4px solid var(--dark);
             color: white;
-            background-color: #ff0000;
+            background-color: var(--cyan);
+            color: var(--dark);
             box-shadow: 5px 5px 0px var(--dark);
+            cursor: pointer;
             transition: all 0.15s ease;
         }
 
@@ -204,18 +271,232 @@
             box-shadow: 3px 3px 0px var(--dark);
         }
 
-        .btn-sub {
-            background-color: var(--cyan);
-            color: var(--dark);
+        .btn-pink { background-color: var(--magenta); color: white; }
+        .btn-yellow { background-color: var(--yellow); color: var(--dark); }
+        .btn-green { background-color: var(--green); color: white; }
+        .btn-gray { background-color: #cccccc; color: var(--dark); }
+        .btn-sm { padding: 6px 14px; font-size: 0.9rem; border-width: 3px; box-shadow: 3px 3px 0px var(--dark); margin: 3px; }
+
+        /* 制作物一覧グリッド */
+        .works-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
         }
 
-        /* フッター */
+        .work-card {
+            background: white;
+            border: 4px solid var(--dark);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 7px 7px 0px var(--purple);
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .work-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 10px 10px 0px var(--cyan);
+        }
+
+        .work-thumb {
+            width: 100%;
+            height: 170px;
+            object-fit: cover;
+            background-color: #eee;
+            border-bottom: 4px solid var(--dark);
+        }
+
+        .work-info {
+            padding: 18px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .work-title {
+            font-size: 1.25rem;
+            margin-bottom: 8px;
+        }
+
+        .work-click-hint {
+            font-size: 0.85rem;
+            color: var(--purple);
+            text-align: right;
+        }
+
+        /* モーダル（制作物詳細） */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal-box {
+            background: white;
+            border: 4px solid var(--dark);
+            border-radius: 24px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 25px;
+            box-shadow: 10px 10px 0px var(--yellow);
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: var(--magenta);
+            color: white;
+            border: 3px solid var(--dark);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .modal-thumb {
+            width: 100%;
+            max-height: 280px;
+            object-fit: cover;
+            border-radius: 14px;
+            border: 3px solid var(--dark);
+            margin-bottom: 18px;
+        }
+
+        .modal-desc {
+            background: #f4f4f4;
+            padding: 15px;
+            border-radius: 12px;
+            border: 2px solid #ddd;
+            margin: 15px 0 20px;
+            white-space: pre-wrap;
+        }
+
+        /* フォームデザイン（企画案・管理画面） */
+        .form-box {
+            background: white;
+            border: 4px solid var(--dark);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 8px 8px 0px var(--magenta);
+            max-width: 700px;
+            margin: 0 auto 40px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 1.05rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 3px solid var(--dark);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 1rem;
+            background: #fff;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--cyan);
+            background: #f0fbff;
+        }
+
+        textarea.form-control {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        /* 管理画面専用スタイル */
+        .admin-panel-section {
+            background: white;
+            border: 4px solid var(--dark);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 35px;
+            box-shadow: 8px 8px 0px var(--dark);
+        }
+
+        .admin-item-row {
+            border: 3px solid var(--dark);
+            border-radius: 14px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            background: #fafafa;
+        }
+
+        .admin-item-row.private-item {
+            background: #e9ecef;
+            opacity: 0.8;
+        }
+
+        .status-pill {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            border: 2px solid var(--dark);
+            margin-right: 8px;
+        }
+
+        .status-public { background: var(--green); color: white; }
+        .status-private { background: #888; color: white; }
+
+        .idea-card {
+            border: 3px solid var(--dark);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 15px;
+            background: #fffdf0;
+            box-shadow: 4px 4px 0px var(--yellow);
+        }
+
+        .mode-notice {
+            background: #fff3cd;
+            border: 3px solid var(--dark);
+            padding: 12px 18px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            font-size: 0.9rem;
+        }
+
         footer {
             background-color: var(--dark);
             color: white;
             text-align: center;
             padding: 30px 20px;
             font-size: 0.9rem;
+            margin-top: 40px;
         }
 
         .disclaimer {
@@ -224,77 +505,645 @@
             margin-top: 10px;
         }
 
-        /* スマホ対応 */
         @media (max-width: 600px) {
-            h1 { font-size: 2.1rem; }
-            .subtitle { font-size: 1rem; }
-            .about-box { padding: 20px; font-size: 1rem; }
+            h1 { font-size: 2rem; }
+            .nav-btn { padding: 6px 14px; font-size: 0.9rem; }
         }
     </style>
 </head>
 <body>
 
-    <header>
-        <div class="icon-wrapper">
-            <!-- ↓ ここに保存したアイコン画像のファイル名を指定してください -->
-            <img src="icon.png" alt="いんき〜のアイコン" onerror="this.src='https://placehold.jp/24/00b7ff/ffffff/200x200.png?text=いんき〜'">
-        </div>
-        <h1>いんき〜の部屋</h1>
-        <p class="subtitle">有名YouTuber様の神企画を完全再現！</p>
-    </header>
+    <!-- 上部ナビゲーションタブ -->
+    <nav class="top-nav">
+        <button class="nav-btn active" onclick="switchTab('home')" id="nav-home">🏠 ホーム</button>
+        <button class="nav-btn" onclick="switchTab('works')" id="nav-works">🎮 作成した制作物</button>
+        <button class="nav-btn" onclick="switchTab('ideas')" id="nav-ideas">💡 企画案を送る</button>
+        <button class="nav-btn admin-badge" onclick="switchTab('admin')" id="nav-admin">🔧 管理者画面</button>
+    </nav>
 
-    <main class="container">
-        <!-- 自己紹介 -->
-        <h2 class="section-title">いんき〜とは？</h2>
-        <div class="about-box">
-            <p>
-                こんにちは！<span class="highlight">いんき〜</span>です！<br>
-                このサイトでは、僕が制作・再現したさまざまな企画やワールド、配布物などを紹介しています。<br><br>
-                憧れの<span class="highlight">いんく様</span>、<span class="highlight">カラフルピーチ様</span>、<span class="highlight">ドズル社様</span>をはじめとする、<br>
-                有名YouTuberの方々のワクワクする神企画をリスペクトを込めて再現しています！
-            </p>
-        </div>
+    <!-- ==========================================
+         タブ1：ホーム画面
+    ========================================== -->
+    <div id="tab-home" class="tab-content active">
+        <header>
+            <div class="icon-wrapper">
+                <img src="icon.png" alt="いんき〜のアイコン" onerror="this.src='https://placehold.jp/24/00b7ff/ffffff/200x200.png?text=いんき〜'">
+            </div>
+            <h1>いんき〜の部屋</h1>
+            <p class="subtitle">有名YouTuber様の神企画を完全再現！</p>
+        </header>
 
-        <!-- 再現企画カテゴリー -->
-        <h2 class="section-title">主な再現企画ジャンル</h2>
-        <div class="cards-grid">
-            <div class="card card-ink">
-                <span class="card-badge badge-ink">リスペクト企画</span>
-                <h3>いんく様 企画再現</h3>
-                <p>テンポ抜群の掛け合いやユニークなルールの企画を再現！みんなで盛り上がれる仕組みやギミックをこだわり抜いて制作しています。</p>
+        <main class="container">
+            <h2 class="section-title">いんき〜とは？</h2>
+            <div class="about-box">
+                <p>
+                    こんにちは！<span class="highlight">いんき〜</span>です！<br>
+                    このサイトでは、僕が制作・再現したさまざまな企画やワールド、配布物などを公開しています。<br><br>
+                    憧れの<span class="highlight">いんく様</span>、<span class="highlight">カラフルピーチ様</span>、<span class="highlight">ドズル社様</span>をはじめとする、<br>
+                    有名YouTuberの方々のワクワクする神企画をリスペクトを込めて再現しています！
+                </p>
             </div>
 
-            <div class="card card-karapichi">
-                <span class="card-badge badge-karapichi">リスペクト企画</span>
-                <h3>カラフルピーチ様 企画再現</h3>
-                <p>個性あふれるサバイバルや脱出ゲーム、人狼系など、ハラハラドキドキの大型企画や特殊ギミックの再現に挑戦しています！</p>
+            <h2 class="section-title">主な再現企画ジャンル</h2>
+            <div class="cards-grid">
+                <div class="card card-ink">
+                    <span class="card-badge badge-ink">リスペクト企画</span>
+                    <h3>いんく様 企画再現</h3>
+                    <p>テンポ抜群の掛け合いやユニークなルールの企画を再現！みんなで盛り上がれる仕組みやギミックをこだわり抜いて制作しています。</p>
+                </div>
+
+                <div class="card card-karapichi">
+                    <span class="card-badge badge-karapichi">リスペクト企画</span>
+                    <h3>カラフルピーチ様 企画再現</h3>
+                    <p>個性あふれるサバイバルや脱出ゲーム、人狼系など、ハラハラドキドキの大型企画や特殊ギミックの再現に挑戦しています！</p>
+                </div>
+
+                <div class="card card-dozle">
+                    <span class="card-badge badge-dozle">リスペクト企画</span>
+                    <h3>ドズル社様 企画再現</h3>
+                    <p>ハードコアな検証企画や特殊なデータパック・アドオンを使った無茶振りサバイバルなど、やりごたえ満点の企画を再現します！</p>
+                </div>
             </div>
 
-            <div class="card card-dozle">
-                <span class="card-badge badge-dozle">リスペクト企画</span>
-                <h3>ドズル社様 企画再現</h3>
-                <p>ハードコアな検証企画や特殊なデータパック・アドオンを使った無茶振りサバイバルなど、やりごたえ満点の企画を再現します！</p>
+            <div style="text-align: center;">
+                <h2 class="section-title">活動リンク</h2>
+                <br>
+                <a href="https://minecraft-mcworld.com/author/a47bd600b24e940b8aa587cfa50ba614183d3487/" target="_blank" rel="noopener noreferrer" class="btn btn-yellow">
+                    ⛏️ クラフターズコロニー（配布ページ）はこちら！
+                </a>
+                <br>
+                <button class="btn" onclick="switchTab('works')">🎮 作成した制作物一覧を見る</button>
+                <button class="btn btn-pink" onclick="switchTab('ideas')">💡 再現してほしい企画案を送る</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==========================================
+         タブ2：作成した制作物一覧
+    ========================================== -->
+    <div id="tab-works" class="tab-content">
+        <main class="container">
+            <h2 class="section-title">作成した制作物</h2>
+            <p style="text-align: center; margin-bottom: 30px;">サムネイルをクリックすると、詳しい説明とダウンロードリンクが表示されます！</p>
+            <div id="works-list-container" class="works-grid">
+                <!-- JavaScriptでここに制作物カードが生成されます -->
+            </div>
+        </main>
+    </div>
+
+    <!-- ==========================================
+         タブ3：企画案リクエストフォーム
+    ========================================== -->
+    <div id="tab-ideas" class="tab-content">
+        <main class="container">
+            <h2 class="section-title">企画案リクエスト</h2>
+            <p style="text-align: center; margin-bottom: 25px;">「このYouTuberさんのあの企画を再現してほしい！」「こんなゲームを作ってほしい！」というアイデアを教えてください！</p>
+
+            <div class="form-box">
+                <form id="idea-form" onsubmit="submitIdea(event)">
+                    <div class="form-group">
+                        <label for="idea-sender">お名前（ニックネーム・任意）</label>
+                        <input type="text" id="idea-sender" class="form-control" placeholder="例：マイクラ好き（未入力でもOK）">
+                    </div>
+                    <div class="form-group">
+                        <label for="idea-youtuber">参考YouTuber様・ジャンル（任意）</label>
+                        <input type="text" id="idea-youtuber" class="form-control" placeholder="例：いんく様 / カラフルピーチ様 / ドズル社様 / オリジナル">
+                    </div>
+                    <div class="form-group">
+                        <label for="idea-title">ほしい企画のタイトル <span style="color:var(--magenta);">*必須</span></label>
+                        <input type="text" id="idea-title" class="form-control" required placeholder="例：〇〇したら即終了サバイバル！">
+                    </div>
+                    <div class="form-group">
+                        <label for="idea-detail">企画の内容・ルール説明 <span style="color:var(--magenta);">*必須</span></label>
+                        <textarea id="idea-detail" class="form-control" required placeholder="どんなルールか、どんな要素を入れてほしいか自由に書いてね！"></textarea>
+                    </div>
+                    <div style="text-align: center;">
+                        <button type="submit" class="btn btn-pink">🚀 企画案を送信する！</button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==========================================
+         タブ4：管理者専用画面（URLに /admin または #admin で表示）
+    ========================================== -->
+    <div id="tab-admin" class="tab-content">
+        <main class="container">
+            <h2 class="section-title">🔧 管理者専用コントロールパネル</h2>
+
+            <div id="admin-login-box" class="form-box" style="text-align: center;">
+                <h3>管理者認証</h3>
+                <p style="margin: 10px 0 20px;">管理画面を操作するにはパスワードを入力してください。</p>
+                <div class="form-group">
+                    <input type="password" id="admin-pass-input" class="form-control" placeholder="パスワードを入力" style="max-width: 300px; margin: 0 auto;">
+                </div>
+                <button class="btn btn-pink" onclick="checkAdminPass()">ログイン</button>
+            </div>
+
+            <div id="admin-dashboard" style="display: none;">
+                <div class="mode-notice" id="storage-mode-notice">
+                    <!-- 保存モードの案内がここに表示されます -->
+                </div>
+
+                <!-- 1. 新規制作物の作成・編集フォーム -->
+                <div class="admin-panel-section">
+                    <h3 id="work-form-heading" style="margin-bottom: 15px;">➕ 新しい制作物を追加する</h3>
+                    <form id="work-admin-form" onsubmit="saveWork(event)">
+                        <input type="hidden" id="edit-work-id">
+                        <div class="form-group">
+                            <label>タイトル <span style="color:var(--magenta);">*必須</span></label>
+                            <input type="text" id="work-title-input" class="form-control" required placeholder="例：【再現】〇〇クラフト アドオン">
+                        </div>
+                        <div class="form-group">
+                            <label>サムネイル画像（画像ファイルを選択 または 画像URL）</label>
+                            <input type="file" id="work-thumb-file" accept="image/*" class="form-control" onchange="handleImageUpload(event)" style="margin-bottom: 8px;">
+                            <input type="text" id="work-thumb-url" class="form-control" placeholder="または画像のURL（例: thumb1.png や https://...）">
+                            <img id="work-thumb-preview" src="" alt="プレビュー" style="display:none; max-height: 120px; margin-top: 10px; border-radius: 8px; border: 2px solid #333;">
+                        </div>
+                        <div class="form-group">
+                            <label>説明文 <span style="color:var(--magenta);">*必須</span></label>
+                            <textarea id="work-desc-input" class="form-control" required placeholder="遊び方や対応バージョン、注意事項などを入力"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>ダウンロードリンク（URL） <span style="color:var(--magenta);">*必須</span></label>
+                            <input type="url" id="work-dl-input" class="form-control" required placeholder="https://minecraft-mcworld.com/...">
+                        </div>
+                        <div class="form-group">
+                            <label>公開状態</label>
+                            <select id="work-status-input" class="form-control">
+                                <option value="public">公開（みんなに表示する）</option>
+                                <option value="private">非公開（下書き・自分だけ見る）</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-green" id="work-submit-btn">💾 保存して登録する</button>
+                        <button type="button" class="btn btn-gray" id="work-cancel-btn" style="display:none;" onclick="resetWorkForm()">キャンセル</button>
+                    </form>
+                </div>
+
+                <!-- 2. 登録済み制作物の管理（公開・非公開・編集・削除） -->
+                <div class="admin-panel-section">
+                    <h3 style="margin-bottom: 15px;">📦 登録済みの制作物管理</h3>
+                    <div id="admin-works-list">
+                        <!-- JSで生成 -->
+                    </div>
+                </div>
+
+                <!-- 3. 届いた企画案一覧 -->
+                <div class="admin-panel-section">
+                    <h3 style="margin-bottom: 15px;">💡 視聴者から届いた企画案一覧</h3>
+                    <div id="admin-ideas-list">
+                        <!-- JSで生成 -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==========================================
+         制作物クリック時の詳細モーダル
+    ========================================== -->
+    <div id="work-modal" class="modal-overlay" onclick="closeModal(event)">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <img id="modal-img" src="" alt="サムネイル" class="modal-thumb">
+            <h2 id="modal-title" style="margin-bottom: 10px;">タイトル</h2>
+            <div id="modal-desc" class="modal-desc">説明文</div>
+            <div style="text-align: center;">
+                <a id="modal-dl-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-green">
+                    ⬇️ ダウンロードページへ進む
+                </a>
             </div>
         </div>
-
-        <!-- リンク集 -->
-        <div class="links-section">
-            <h2 class="section-title">活動リンク</h2>
-            <br>
-            <!-- ↓ ご自身のYouTubeチャンネルや配布ページのURLに書き換えてください -->
-            <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" class="btn">
-                ▶ YouTubeチャンネルを見る
-            </a>
-            <a href="https://github.com/" target="_blank" rel="noopener noreferrer" class="btn btn-sub">
-                ★ 配布物・GitHubを見る
-            </a>
-        </div>
-    </main>
+    </div>
 
     <footer>
         <p>&copy; 2026 いんき〜 All Rights Reserved.</p>
         <p class="disclaimer">※当サイトおよび制作物はファンによる企画再現・二次創作であり、各クリエイター様・運営会社様とは一切関係ありません。</p>
     </footer>
 
+    <script>
+        // =========================================================================
+        // 【設定エリア】管理者パスワード ＆ Firebase設定
+        // =========================================================================
+        // 1. 管理者画面のログインパスワード（お好きな文字列に変更してください）
+        const ADMIN_PASSWORD = "inky";
+
+        // 2. Firebase設定（空のままでも動きますが、他人のスマホ・PCから送られた企画案を
+        //    受信したり、あなたが追加した制作物をみんなに見せるにはFirebaseの設定を貼り付けます）
+        const firebaseConfig = {
+            apiKey: "",
+            authDomain: "",
+            projectId: "",
+            storageBucket: "",
+            messagingSenderId: "",
+            appId: ""
+        };
+        // =========================================================================
+
+        let db = null;
+        let useFirebase = false;
+
+        if (firebaseConfig.apiKey && firebaseConfig.projectId) {
+            try {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.firestore();
+                useFirebase = true;
+            } catch (e) {
+                console.error("Firebase初期化エラー:", e);
+            }
+        }
+
+        // 初期サンプルデータ（初めて開いたときに空っぽにならないよう1件入れておきます）
+        const defaultWorks = [
+            {
+                id: "sample-1",
+                title: "【サンプル】いんき〜の再現企画ワールド",
+                thumb: "icon.png",
+                desc: "管理者画面（URLの末尾に #admin または /admin をつけてアクセス）から、新しい制作物の追加・編集・公開/非公開の切り替え・削除ができます！",
+                dlUrl: "https://minecraft-mcworld.com/author/a47bd600b24e940b8aa587cfa50ba614183d3487/",
+                status: "public",
+                createdAt: Date.now()
+            }
+        ];
+
+        // URLチェック（/admin または #admin または ?admin が付いていたら管理者モードを有効化）
+        function checkAdminRoute() {
+            const path = window.location.pathname;
+            const hash = window.location.hash;
+            const search = window.location.search;
+
+            if (path.endsWith('/admin') || path.endsWith('/admin/') || hash === '#admin' || search.includes('admin')) {
+                document.getElementById('nav-admin').classList.add('visible');
+                switchTab('admin');
+            }
+        }
+
+        // ハッシュ変更時にも検知
+        window.addEventListener('hashchange', checkAdminRoute);
+
+        // タブ切り替え処理
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+
+            const targetTab = document.getElementById('tab-' + tabName);
+            const targetNav = document.getElementById('nav-' + tabName);
+            if (targetTab) targetTab.classList.add('active');
+            if (targetNav) targetNav.classList.add('active');
+
+            if (tabName === 'works') loadPublicWorks();
+            if (tabName === 'admin') {
+                document.getElementById('nav-admin').classList.add('visible');
+                if (sessionStorage.getItem('inky_admin_auth') === 'true') {
+                    showAdminDashboard();
+                }
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 管理者パスワード認証
+        function checkAdminPass() {
+            const input = document.getElementById('admin-pass-input').value;
+            if (input === ADMIN_PASSWORD) {
+                sessionStorage.setItem('inky_admin_auth', 'true');
+                showAdminDashboard();
+            } else {
+                alert('パスワードが違います！');
+            }
+        }
+
+        function showAdminDashboard() {
+            document.getElementById('admin-login-box').style.display = 'none';
+            document.getElementById('admin-dashboard').style.display = 'block';
+
+            const notice = document.getElementById('storage-mode-notice');
+            if (useFirebase) {
+                notice.innerHTML = "✅ <strong>クラウド共有モード（Firebase連携中）</strong>：ここで登録した制作物は全ユーザーの画面に反映され、視聴者が送った企画案もここに届きます。";
+            } else {
+                notice.innerHTML = "⚠️ <strong>ローカル保存モード（テスト動作中）</strong>：現在お使いのブラウザ内にデータが保存されます。他の人のスマホから送られた企画案を受信したり、制作物を全員に公開するにはコード内の <code>firebaseConfig</code> を設定してください。";
+            }
+
+            loadAdminWorks();
+            loadAdminIdeas();
+        }
+
+        // =========================================================================
+        // データの読み書き処理（Firebase / LocalStorage 両対応）
+        // =========================================================================
+        async function getWorksData() {
+            if (useFirebase) {
+                const snap = await db.collection('works').orderBy('createdAt', 'desc').get();
+                return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            } else {
+                const raw = localStorage.getItem('inky_works');
+                if (!raw) {
+                    localStorage.setItem('inky_works', JSON.stringify(defaultWorks));
+                    return defaultWorks;
+                }
+                return JSON.parse(raw);
+            }
+        }
+
+        async function getIdeasData() {
+            if (useFirebase) {
+                const snap = await db.collection('ideas').orderBy('createdAt', 'desc').get();
+                return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            } else {
+                const raw = localStorage.getItem('inky_ideas');
+                return raw ? JSON.parse(raw) : [];
+            }
+        }
+
+        // 公開中の制作物を表示（一般ユーザー画面）
+        async function loadPublicWorks() {
+            const container = document.getElementById('works-list-container');
+            container.innerHTML = "<p style='text-align:center; grid-column:1/-1;'>読み込み中...</p>";
+
+            const allWorks = await getWorksData();
+            const publicWorks = allWorks.filter(w => w.status === 'public');
+
+            if (publicWorks.length === 0) {
+                container.innerHTML = "<p style='text-align:center; grid-column:1/-1;'>現在公開中の制作物はまだありません。お楽しみに！</p>";
+                return;
+            }
+
+            container.innerHTML = "";
+            publicWorks.forEach(work => {
+                const card = document.createElement('div');
+                card.className = 'work-card';
+                card.onclick = () => openWorkModal(work);
+                const thumbSrc = work.thumb || 'icon.png';
+                card.innerHTML = `
+                    <img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(work.title)}" class="work-thumb" onerror="this.src='icon.png'">
+                    <div class="work-info">
+                        <h3 class="work-title">${escapeHtml(work.title)}</h3>
+                        <span class="work-click-hint">クリックして詳細・DL ▶</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // モーダル表示
+        function openWorkModal(work) {
+            document.getElementById('modal-img').src = work.thumb || 'icon.png';
+            document.getElementById('modal-title').textContent = work.title;
+            document.getElementById('modal-desc').textContent = work.desc;
+            document.getElementById('modal-dl-link').href = work.dlUrl;
+            document.getElementById('work-modal').classList.add('open');
+        }
+
+        function closeModal(event) {
+            if (!event || event.target.id === 'work-modal') {
+                document.getElementById('work-modal').classList.remove('open');
+            }
+        }
+
+        // 画像ファイル選択時のプレビュー＆Base64変換（軽量リサイズ付き）
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 640;
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+
+                    document.getElementById('work-thumb-url').value = dataUrl;
+                    const preview = document.getElementById('work-thumb-preview');
+                    preview.src = dataUrl;
+                    preview.style.display = 'block';
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 制作物の保存（新規・編集）
+        async function saveWork(event) {
+            event.preventDefault();
+            const editId = document.getElementById('edit-work-id').value;
+            const title = document.getElementById('work-title-input').value.trim();
+            const thumb = document.getElementById('work-thumb-url').value.trim() || 'icon.png';
+            const desc = document.getElementById('work-desc-input').value.trim();
+            const dlUrl = document.getElementById('work-dl-input').value.trim();
+            const status = document.getElementById('work-status-input').value;
+
+            const workData = {
+                title,
+                thumb,
+                desc,
+                dlUrl,
+                status,
+                createdAt: Date.now()
+            };
+
+            if (useFirebase) {
+                if (editId) {
+                    await db.collection('works').doc(editId).update(workData);
+                } else {
+                    await db.collection('works').add(workData);
+                }
+            } else {
+                const list = await getWorksData();
+                if (editId) {
+                    const idx = list.findIndex(w => w.id === editId);
+                    if (idx !== -1) list[idx] = { ...list[idx], ...workData };
+                } else {
+                    workData.id = 'work-' + Date.now();
+                    list.unshift(workData);
+                }
+                localStorage.setItem('inky_works', JSON.stringify(list));
+            }
+
+            alert(editId ? '制作物を更新しました！' : '新しい制作物を登録しました！');
+            resetWorkForm();
+            loadAdminWorks();
+        }
+
+        function resetWorkForm() {
+            document.getElementById('work-admin-form').reset();
+            document.getElementById('edit-work-id').value = '';
+            document.getElementById('work-thumb-preview').style.display = 'none';
+            document.getElementById('work-form-heading').textContent = '➕ 新しい制作物を追加する';
+            document.getElementById('work-submit-btn').textContent = '💾 保存して登録する';
+            document.getElementById('work-cancel-btn').style.display = 'none';
+        }
+
+        // 管理画面：制作物一覧の描画
+        async function loadAdminWorks() {
+            const container = document.getElementById('admin-works-list');
+            const works = await getWorksData();
+
+            if (works.length === 0) {
+                container.innerHTML = "<p>まだ制作物が登録されていません。</p>";
+                return;
+            }
+
+            container.innerHTML = "";
+            works.forEach(work => {
+                const isPublic = work.status === 'public';
+                const row = document.createElement('div');
+                row.className = 'admin-item-row' + (isPublic ? '' : ' private-item');
+                row.innerHTML = `
+                    <div style="flex: 1; min-width: 200px;">
+                        <span class="status-pill ${isPublic ? 'status-public' : 'status-private'}">
+                            ${isPublic ? '公開中' : '非公開'}
+                        </span>
+                        <strong>${escapeHtml(work.title)}</strong>
+                    </div>
+                    <div>
+                        <button class="btn btn-sm ${isPublic ? 'btn-gray' : 'btn-green'}" onclick="toggleWorkStatus('${work.id}', '${isPublic ? 'private' : 'public'}')">
+                            ${isPublic ? '非公開にする' : '公開する'}
+                        </button>
+                        <button class="btn btn-sm btn-yellow" onclick="editWork('${work.id}')">編集</button>
+                        <button class="btn btn-sm btn-pink" onclick="deleteWork('${work.id}')">削除</button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        async function toggleWorkStatus(id, newStatus) {
+            if (useFirebase) {
+                await db.collection('works').doc(id).update({ status: newStatus });
+            } else {
+                const list = await getWorksData();
+                const item = list.find(w => w.id === id);
+                if (item) item.status = newStatus;
+                localStorage.setItem('inky_works', JSON.stringify(list));
+            }
+            loadAdminWorks();
+        }
+
+        async function editWork(id) {
+            const list = await getWorksData();
+            const work = list.find(w => w.id === id);
+            if (!work) return;
+
+            document.getElementById('edit-work-id').value = work.id;
+            document.getElementById('work-title-input').value = work.title;
+            document.getElementById('work-thumb-url').value = work.thumb;
+            document.getElementById('work-desc-input').value = work.desc;
+            document.getElementById('work-dl-input').value = work.dlUrl;
+            document.getElementById('work-status-input').value = work.status;
+
+            const preview = document.getElementById('work-thumb-preview');
+            preview.src = work.thumb;
+            preview.style.display = 'block';
+
+            document.getElementById('work-form-heading').textContent = '✏️ 制作物を編集中：' + work.title;
+            document.getElementById('work-submit-btn').textContent = '🔄 更新を保存する';
+            document.getElementById('work-cancel-btn').style.display = 'inline-block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function deleteWork(id) {
+            if (!confirm('本当にこの制作物を削除しますか？')) return;
+            if (useFirebase) {
+                await db.collection('works').doc(id).delete();
+            } else {
+                const list = await getWorksData();
+                const filtered = list.filter(w => w.id !== id);
+                localStorage.setItem('inky_works', JSON.stringify(filtered));
+            }
+            loadAdminWorks();
+        }
+
+        // =========================================================================
+        // 企画案リクエスト送信・管理
+        // =========================================================================
+        async function submitIdea(event) {
+            event.preventDefault();
+            const sender = document.getElementById('idea-sender').value.trim() || '匿名ファン';
+            const youtuber = document.getElementById('idea-youtuber').value.trim() || '指定なし';
+            const title = document.getElementById('idea-title').value.trim();
+            const detail = document.getElementById('idea-detail').value.trim();
+
+            const ideaData = {
+                sender,
+                youtuber,
+                title,
+                detail,
+                dateStr: new Date().toLocaleString('ja-JP'),
+                createdAt: Date.now()
+            };
+
+            if (useFirebase) {
+                await db.collection('ideas').add(ideaData);
+            } else {
+                const ideas = await getIdeasData();
+                ideaData.id = 'idea-' + Date.now();
+                ideas.unshift(ideaData);
+                localStorage.setItem('inky_ideas', JSON.stringify(ideas));
+            }
+
+            alert('企画案を送信しました！ありがとうございます！');
+            document.getElementById('idea-form').reset();
+        }
+
+        async function loadAdminIdeas() {
+            const container = document.getElementById('admin-ideas-list');
+            const ideas = await getIdeasData();
+
+            if (ideas.length === 0) {
+                container.innerHTML = "<p>まだ企画案は届いていません。</p>";
+                return;
+            }
+
+            container.innerHTML = "";
+            ideas.forEach(idea => {
+                const div = document.createElement('div');
+                div.className = 'idea-card';
+                div.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                        <div>
+                            <span class="card-badge badge-ink">${escapeHtml(idea.youtuber)}</span>
+                            <small style="color:#666;">投稿者: ${escapeHtml(idea.sender)} / ${escapeHtml(idea.dateStr || '')}</small>
+                            <h4 style="font-size:1.2rem; margin: 6px 0;">${escapeHtml(idea.title)}</h4>
+                        </div>
+                        <button class="btn btn-sm btn-pink" onclick="deleteIdea('${idea.id}')">削除</button>
+                    </div>
+                    <p style="white-space:pre-wrap; margin-top:8px; background:white; padding:10px; border-radius:8px; border:1px solid #ddd;">${escapeHtml(idea.detail)}</p>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        async function deleteIdea(id) {
+            if (!confirm('この企画案を削除しますか？')) return;
+            if (useFirebase) {
+                await db.collection('ideas').doc(id).delete();
+            } else {
+                const ideas = await getIdeasData();
+                const filtered = ideas.filter(i => i.id !== id);
+                localStorage.setItem('inky_ideas', JSON.stringify(filtered));
+            }
+            loadAdminIdeas();
+        }
+
+        // XSS対策エスケープ関数
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // 初期実行
+        checkAdminRoute();
+    </script>
 </body>
 </html>
